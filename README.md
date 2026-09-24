@@ -86,7 +86,7 @@ The shell router is also usable directly:
 
 ```sh
 ./claude-auth-router.sh -p 'Reply exactly: ROUTER_OK' \
-  --output-format json --model claude-sonnet-4-6
+  --output-format json --model claude-sonnet-5
 ```
 
 Generate long-lived account tokens with `claude setup-token` and load each

@@ -8,11 +8,11 @@
   agents: {
     defaults: {
       models: {
-        "claude/claude-sonnet-4-6": {
+        "claude/claude-sonnet-5": {
           alias: "sonnet"
         }
       },
-      modelPolicy: { allow: ["claude/claude-sonnet-4-6"] }
+      modelPolicy: { allow: ["claude/claude-sonnet-5"] }
     }
   }
 }

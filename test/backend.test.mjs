@@ -108,9 +108,16 @@ test("manifest and source contain no private runtime imports or Anthropic identi
   const manifest = JSON.parse(readFileSync(new URL("../openclaw.plugin.json", import.meta.url)));
   assert.deepEqual(manifest.cliBackends, ["claude"]);
   assert.deepEqual(manifest.setup.cliBackends, ["claude"]);
+  const opus55 = manifest.modelCatalog.providers.claude.models.find((model) => model.id === "claude-opus-5-5");
+  assert.equal(opus55.contextWindow, 1000000);
+  assert.equal(opus55.maxTokens, 128000);
+  assert.deepEqual(opus55.cost, { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 });
   assert.equal(manifest.modelCatalog.providers.claude.models[0].id, "claude-fable-5-1");
   assert.ok(
     manifest.modelCatalog.providers.claude.models.some((model) => model.id === "claude-fable-5"),
+  );
+  assert.ok(
+    manifest.modelCatalog.providers.claude.models.some((model) => model.id === "claude-opus-5"),
   );
   for (const name of readdirSync(new URL("../src/", import.meta.url))) {
     const src = readFileSync(new URL("../src/" + name, import.meta.url), "utf8");
