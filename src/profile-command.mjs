@@ -43,17 +43,17 @@ function formatReset(resetAt) {
 }
 
 export function formatUsage(name, snapshot) {
-  if (snapshot?.error) return `**${name}** — unavailable: ${snapshot.error}`;
+  if (snapshot?.error) return `${name}\nUnavailable — ${snapshot.error}`;
   const lines = (snapshot?.windows || []).map((window) => {
     const remaining = Math.max(0, Math.min(100, 100 - Number(window.usedPercent || 0)));
-    return `${window.label}: ${Math.round(remaining)}% left · ${formatReset(window.resetAt)}`;
+    return `• ${window.label}: ${Math.round(remaining)}% left · ${formatReset(window.resetAt)}`;
   });
   for (const bill of snapshot?.billing || []) {
     if (bill.type === "budget") {
-      lines.push(`Extra Usage: ${bill.used.toFixed(2)} / ${bill.limit.toFixed(2)} ${bill.unit}`);
+      lines.push(`• Extra Usage: ${bill.used.toFixed(2)} / ${bill.limit.toFixed(2)} ${bill.unit}`);
     }
   }
-  return `**${name}**${lines.length ? `\n${lines.join("\n")}` : " — no usage windows returned"}`;
+  return `${name}${lines.length ? `\n${lines.join("\n")}` : "\nNo usage windows returned"}`;
 }
 
 function usageError(error) {
@@ -80,6 +80,34 @@ function commandPayload(text, buttons) {
       ],
     },
   };
+}
+
+function formatAllUsage(names, snapshots) {
+  const errors = snapshots.map((snapshot) => snapshot?.error).filter(Boolean);
+  if (errors.length === snapshots.length) {
+    const profileList = names.join(" · ");
+    if (errors.some((error) => error.includes("setup-token credentials"))) {
+      return [
+        "📊 Claude usage",
+        "",
+        "Live quota is unavailable for these profiles:",
+        profileList,
+        "",
+        "Claude setup-tokens allow inference, but Anthropic requires the user:profile scope for usage reports.",
+      ].join("\n");
+    }
+    if (errors.every((error) => error.includes("rate-limited"))) {
+      return [
+        "📊 Claude usage",
+        "",
+        "Anthropic's usage endpoint is temporarily rate-limited.",
+        "Try again later.",
+        "",
+        `Profiles: ${profileList}`,
+      ].join("\n");
+    }
+  }
+  return `📊 Claude usage\n\n${names.map((name, index) => formatUsage(name, snapshots[index])).join("\n\n")}`;
 }
 
 async function usageForProfile(config, name, env, fetchUsage) {
@@ -110,7 +138,7 @@ export function createClaudeProfileCommand(options = {}) {
   async function renderActive() {
     const config = await readProfiles(file);
     return commandPayload(
-      `Active Claude profile: **${config.active}**`,
+      `☁️ Claude profile\nActive: ${config.active}`,
       mainButtons(),
     );
   }
@@ -120,7 +148,7 @@ export function createClaudeProfileCommand(options = {}) {
     const names = Object.keys(config.profiles);
     const snapshots = await Promise.all(names.map((name) => usageForProfile(config, name, env, fetchUsage)));
     return commandPayload(
-      `Claude profile usage\n\n${names.map((name, index) => formatUsage(name, snapshots[index])).join("\n\n")}`,
+      formatAllUsage(names, snapshots),
       [callbackButton("🔄 Rotate", "rotate", "primary")],
     );
   }
@@ -130,7 +158,7 @@ export function createClaudeProfileCommand(options = {}) {
     const buttons = Object.keys(config.profiles).map((name) =>
       callbackButton(name === config.active ? `✓ ${name}` : name, `set:${encodeURIComponent(name)}`, name === config.active ? "success" : "secondary"),
     );
-    return commandPayload(`Choose the active Claude profile. Current: **${config.active}**`, buttons);
+    return commandPayload(`🔄 Choose active Claude profile\nCurrent: ${config.active}`, buttons);
   }
 
   async function handleCallback(ctx) {
