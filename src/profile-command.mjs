@@ -78,7 +78,7 @@ async function usageForProfile(config, name, env, fetchUsage) {
   const token = typeof envName === "string" ? env[envName] : undefined;
   if (!token) return { error: `credential ${envName || "not configured"} is unavailable` };
   try {
-    return await fetchUsage(token, 10_000);
+    return await fetchUsage(token, 10_000, globalThis.fetch);
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
   }

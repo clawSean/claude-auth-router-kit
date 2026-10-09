@@ -19,8 +19,8 @@ function fixture() {
   const profileCommand = createClaudeProfileCommand({
     profilesFile: file,
     env: { TOKEN_PERSONAL: "personal-token", TOKEN_QA: "qa-token" },
-    async fetchUsage(token) {
-      calls.push(token);
+    async fetchUsage(token, timeoutMs, fetchFn) {
+      calls.push({ token, timeoutMs, fetchFn });
       return {
         windows: [{ label: "5h", usedPercent: token === "personal-token" ? 25 : 60, resetAt: 1_800_000_000_000 }],
       };
@@ -49,7 +49,9 @@ test("bare command shows active profile usage and rotate/usage buttons", async (
     const result = await f.profileCommand.command.handler();
     assert.match(result.text, /Active Claude profile: \*\*personal\*\*/);
     assert.match(result.text, /5h: 75% left/);
-    assert.deepEqual(f.calls, ["personal-token"]);
+    assert.equal(f.calls[0].token, "personal-token");
+    assert.equal(f.calls[0].timeoutMs, 10_000);
+    assert.equal(f.calls[0].fetchFn, globalThis.fetch);
     const buttons = result.presentation.blocks[1].buttons;
     assert.deepEqual(buttons.map((button) => button.label), ["🔄 Rotate", "📊 Usage"]);
     assert.deepEqual(buttons.map((button) => button.action.value), ["claude_profile:rotate", "claude_profile:usage"]);
@@ -66,7 +68,7 @@ test("usage callback fetches and displays all profiles concurrently", async () =
     assert.equal(edits.length, 1);
     assert.match(edits[0].text, /\*\*personal\*\*[\s\S]*75% left/);
     assert.match(edits[0].text, /\*\*qa\*\*[\s\S]*40% left/);
-    assert.deepEqual(new Set(f.calls), new Set(["personal-token", "qa-token"]));
+    assert.deepEqual(new Set(f.calls.map((call) => call.token)), new Set(["personal-token", "qa-token"]));
   } finally {
     rmSync(f.dir, { recursive: true, force: true });
   }
@@ -94,7 +96,6 @@ test("rotate callback lists file profiles and selection atomically changes activ
 test("missing profile credential is reported without exposing tokens", async () => {
   const f = fixture();
   try {
-    delete f.profileCommand;
     const profileCommand = createClaudeProfileCommand({
       profilesFile: f.file,
       env: { TOKEN_PERSONAL: "personal-token" },
