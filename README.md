@@ -47,6 +47,11 @@ Ambient CLI settings, hooks, plugins, and instruction files are suppressed.
 Permission bypass is never enabled. Restricted side questions are unsupported
 and fail closed.
 
+`/claude_profile` shows the active profile and its current quota windows. Its
+**Rotate** button lists every profile in `claude-profiles.json`; tapping one
+makes it active. **Usage** fetches the current quota windows for every profile
+concurrently. Tokens remain in the Gateway environment and are never displayed.
+
 Local file and shell tools are not exposed by the unrestricted MCP bridge.
 Runs with explicit host tool caps can use host-mediated coding tools; this
 plugin does not bypass that policy by enabling native Claude tools.
@@ -62,9 +67,10 @@ login when a turn executes. Credentials never become catalog values.
 ## Updates and compatibility
 
 OpenClaw updates do not replace a linked plugin's source, its account state,
-or its per-user configuration. This plugin imports only the public
-`openclaw/plugin-sdk/plugin-entry` entry point. It does not import bundled
-Anthropic implementation files or modify the OpenClaw launcher.
+or its per-user configuration. The runtime entry uses
+`openclaw/plugin-sdk/plugin-entry`; the profile command reuses OpenClaw's
+exported `openclaw/plugin-sdk/provider-usage` Claude usage client. It does not
+import bundled Anthropic implementation files or modify the OpenClaw launcher.
 
 The manifest also declares `anthropic` as an auth-preparation reference. This
 supplies a missing negative catalog fact in 2026.9.3 and prevents the
