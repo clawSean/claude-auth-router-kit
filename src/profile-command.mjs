@@ -56,6 +56,15 @@ export function formatUsage(name, snapshot) {
   return `**${name}**${lines.length ? `\n${lines.join("\n")}` : " — no usage windows returned"}`;
 }
 
+function usageError(error) {
+  const message = error instanceof Error ? error.message : String(error);
+  if (message.includes("scope requirement user:profile")) {
+    return "live quota unavailable for Claude setup-token credentials (requires user:profile)";
+  }
+  if (message.includes("HTTP 429")) return "usage check rate-limited; try again later";
+  return message;
+}
+
 function callbackButton(label, value, style = "secondary") {
   return { label, action: { type: "callback", value: `${CALLBACK_NAMESPACE}:${value}` }, style };
 }
@@ -78,9 +87,10 @@ async function usageForProfile(config, name, env, fetchUsage) {
   const token = typeof envName === "string" ? env[envName] : undefined;
   if (!token) return { error: `credential ${envName || "not configured"} is unavailable` };
   try {
-    return await fetchUsage(token, 10_000, globalThis.fetch);
+    const snapshot = await fetchUsage(token, 10_000, globalThis.fetch);
+    return snapshot?.error ? { ...snapshot, error: usageError(snapshot.error) } : snapshot;
   } catch (error) {
-    return { error: error instanceof Error ? error.message : String(error) };
+    return { error: usageError(error) };
   }
 }
 
@@ -99,9 +109,8 @@ export function createClaudeProfileCommand(options = {}) {
 
   async function renderActive() {
     const config = await readProfiles(file);
-    const usage = await usageForProfile(config, config.active, env, fetchUsage);
     return commandPayload(
-      `Active Claude profile: **${config.active}**\n\n${formatUsage(config.active, usage)}`,
+      `Active Claude profile: **${config.active}**`,
       mainButtons(),
     );
   }

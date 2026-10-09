@@ -47,10 +47,14 @@ Ambient CLI settings, hooks, plugins, and instruction files are suppressed.
 Permission bypass is never enabled. Restricted side questions are unsupported
 and fail closed.
 
-`/claude_profile` shows the active profile and its current quota windows. Its
+`/claude_profile` shows the active profile without making a network request. Its
 **Rotate** button lists every profile in `claude-profiles.json`; tapping one
-makes it active. **Usage** fetches the current quota windows for every profile
-concurrently. Tokens remain in the Gateway environment and are never displayed.
+makes it active. **Usage** asks Anthropic for the current quota windows for every
+profile concurrently. Claude `setup-token` credentials have inference scope but
+not the `user:profile` scope required by Anthropic's usage endpoint, so those
+profiles receive a concise unavailable result instead of a raw HTTP error.
+Full-scope credentials can return quota windows. Tokens remain in the Gateway
+environment and are never displayed.
 
 Local file and shell tools are not exposed by the unrestricted MCP bridge.
 Runs with explicit host tool caps can use host-mediated coding tools; this

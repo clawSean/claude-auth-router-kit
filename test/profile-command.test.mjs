@@ -43,15 +43,12 @@ function callbackContext(payload) {
   };
 }
 
-test("bare command shows active profile usage and rotate/usage buttons", async () => {
+test("bare command shows active profile and rotate/usage buttons without a quota request", async () => {
   const f = fixture();
   try {
     const result = await f.profileCommand.command.handler();
     assert.match(result.text, /Active Claude profile: \*\*personal\*\*/);
-    assert.match(result.text, /5h: 75% left/);
-    assert.equal(f.calls[0].token, "personal-token");
-    assert.equal(f.calls[0].timeoutMs, 10_000);
-    assert.equal(f.calls[0].fetchFn, globalThis.fetch);
+    assert.equal(f.calls.length, 0);
     const buttons = result.presentation.blocks[1].buttons;
     assert.deepEqual(buttons.map((button) => button.label), ["🔄 Rotate", "📊 Usage"]);
     assert.deepEqual(buttons.map((button) => button.action.value), ["claude_profile:rotate", "claude_profile:usage"]);
@@ -87,7 +84,26 @@ test("rotate callback lists file profiles and selection atomically changes activ
     await f.profileCommand.interactive.handler(select.ctx);
     assert.equal(JSON.parse(readFileSync(f.file, "utf8")).active, "qa");
     assert.match(select.edits[0].text, /Active Claude profile: \*\*qa\*\*/);
-    assert.match(select.edits[0].text, /40% left/);
+    assert.equal(f.calls.length, 0);
+  } finally {
+    rmSync(f.dir, { recursive: true, force: true });
+  }
+});
+
+test("usage callback explains setup-token scope failures without raw HTTP noise", async () => {
+  const f = fixture();
+  try {
+    const profileCommand = createClaudeProfileCommand({
+      profilesFile: f.file,
+      env: { TOKEN_PERSONAL: "personal-token", TOKEN_QA: "qa-token" },
+      async fetchUsage() {
+        return { error: "HTTP 403: OAuth token does not meet scope requirement user:profile" };
+      },
+    });
+    const { ctx, edits } = callbackContext("usage");
+    await profileCommand.interactive.handler(ctx);
+    assert.match(edits[0].text, /live quota unavailable for Claude setup-token credentials/);
+    assert.doesNotMatch(edits[0].text, /HTTP 403/);
   } finally {
     rmSync(f.dir, { recursive: true, force: true });
   }
