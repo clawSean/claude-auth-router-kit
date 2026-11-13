@@ -113,6 +113,15 @@ test("manifest and source contain no private runtime imports or Anthropic identi
   assert.equal(opus55.maxTokens, 128000);
   assert.deepEqual(opus55.cost, { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 });
   assert.equal(manifest.modelCatalog.providers.claude.models[0].id, "claude-fable-5-1");
+  for (const id of ["claude-fable-5-2", "claude-sonnet-5-5", "claude-haiku-5-5"]) {
+    const model = manifest.modelCatalog.providers.claude.models.find((entry) => entry.id === id);
+    assert.ok(model, `${id} must be cataloged`);
+    assert.equal(model.contextWindow, 1000000);
+    assert.equal(model.maxTokens, 128000);
+    assert.deepEqual(model.input, ["text", "image"]);
+  }
+  const ids = manifest.modelCatalog.providers.claude.models.map((entry) => entry.id);
+  assert.equal(new Set(ids).size, ids.length);
   assert.ok(
     manifest.modelCatalog.providers.claude.models.some((model) => model.id === "claude-fable-5"),
   );
